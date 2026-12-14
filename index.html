@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spain DIY accounting</title>
+<meta name="claude:search" content="A monthly bookkeeping calculator for running a small Spanish company or autónomo business without a gestor. You type each month's sales, expenses, salaries and balances, and it works out the IVA, withholding and income-tax payment models, a filing calendar, and a P&L, EBITDA, free cash flow, CAC and LTV dashboard. Bold black-on-white pop-art look with yellow highlights, like a comic-book ledger.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=Archivo+Black&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d0d0d);--ink:light-dark(#0d0d0d,#f6f6f6);--mute:light-dark(#4d4d4d,#b8b8b8);--soft:light-dark(#f2f2f2,#1c1c1c);--sh:light-dark(#0d0d0d,#ffe03d);--y:#ffe03d;--r:#ff3434;--b:#2f6bff;--g:#14b866;--a:#ffa200}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+h1,h2,h3{font-family:"Archivo Black",Archivo,sans-serif;font-weight:400;line-height:1.05;margin:0}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--b);outline-offset:2px}
+.scroll{overflow-x:auto}.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+.btn{border:3px solid var(--ink);background:var(--bg);box-shadow:4px 4px 0 var(--sh);padding:9px 16px;min-height:44px;font-weight:800}
+.btn:active{transform:translate(2px,2px);box-shadow:2px 2px 0 var(--sh)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--y) radial-gradient(rgba(0,0,0,.16) 1.3px,transparent 1.7px) 0 0/9px 9px;color:#0d0d0d;border-bottom:4px solid #0d0d0d}
+header .wrap{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:flex-end;justify-content:space-between;padding-top:22px;padding-bottom:20px}
+header h1{font-size:clamp(32px,6vw,52px);letter-spacing:-.01em}
+header h1 span{background:#0d0d0d;color:var(--y);padding:0 .18em;margin-left:.12em}
+header p{margin:6px 0 0;font-weight:600;max-width:52ch}
+.hctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.hctl .btn,.hctl select{border-color:#0d0d0d;background:#fff;color:#0d0d0d;box-shadow:4px 4px 0 #0d0d0d}
+.hctl select{border:3px solid;min-height:44px;padding:6px 10px;font-weight:800;font-size:16px}
+#status{width:100%;font-size:13px;font-weight:600;text-align:right}
+#status i{display:inline-block;width:10px;height:10px;border-radius:50%;border:2px solid #0d0d0d;margin-right:6px;vertical-align:-1px;background:var(--g)}
+#status.warn i{background:var(--a)}#status.err i{background:var(--r)}
+#demo{display:none;background:var(--b);color:#fff;font-weight:800;padding:10px 0;border-bottom:3px solid #0d0d0d}
+#demo .wrap{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+#demo button{border:3px solid #fff;background:none;color:#fff;font-weight:800;padding:6px 14px;min-height:40px}
+</style>
+<header><div class="wrap">
+ <div><h1>Contabilidad<span>DIY</span></h1><p id="who">Your monthly books for Hacienda — and for investors.</p></div>
+ <div class="hctl">
+  <select id="yearSel" aria-label="Year"></select>
+  <button class="btn" data-v="setup">Setup</button>
+  <button class="btn" data-act="export">Back up</button>
+  <div id="status"><i></i><span>Starting…</span></div>
+ </div>
+</div></header>
+<div id="demo"><div class="wrap"><span>Sample numbers — nothing you type here is saved.</span><button data-act="exitDemo">Back to my books</button></div></div>
+
+<style>
+nav.tabs{border-bottom:3px solid var(--ink)}
+nav.tabs .wrap{display:grid;gap:12px;padding-top:18px;padding-bottom:18px}
+.trow{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.trow+.trow{border-top:2px dashed var(--ink);padding-top:12px}
+.tl{width:118px;font-family:"Archivo Black";font-size:18px;line-height:1.1}
+.tl small{display:block;font-family:Archivo;font-size:13px;color:var(--mute);font-weight:600}
+.tab{border:3px solid var(--ink);background:var(--bg);box-shadow:5px 5px 0 var(--sh);padding:10px 18px;min-height:48px;font-weight:800;font-size:17px}
+.tab.on{background:var(--y);color:#0d0d0d;transform:translate(3px,3px);box-shadow:2px 2px 0 var(--sh)}
+.mbar{display:flex;gap:10px;align-items:center;padding:14px 0 6px}
+.mbar b{flex:none;font-size:14px}
+#months{position:relative;display:flex;gap:8px;overflow-x:auto;padding:4px 6px 10px 2px}
+#months button{flex:none;min-width:58px;min-height:44px;border:3px solid var(--ink);background:var(--bg);font-weight:800;position:relative}
+#months button.on{background:var(--ink);color:var(--bg)}
+#months i.dot{position:absolute;top:-6px;right:-6px;width:13px;height:13px;border-radius:50%;background:var(--r);border:2px solid var(--ink)}
+@media(max-width:600px){.tl{width:100%}.tab{flex:1 1 40%;font-size:15px;padding:10px}}
+</style>
+<nav class="tabs"><div class="wrap">
+ <div class="trow"><span class="tl">Hacienda<small>What the state tracks</small></span><button class="tab" data-v="si">Tax inputs</button><button class="tab" data-v="sr">Tax results</button></div>
+ <div class="trow"><span class="tl">Business<small>What investors track</small></span><button class="tab" data-v="bi">Business inputs</button><button class="tab" data-v="db">Dashboard</button></div>
+</div></nav>
+<div class="wrap"><div class="mbar" id="mbar"><b id="mlabel">Month</b><div id="months"></div></div></div>
+
+<style>
+main{padding:10px 0 60px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:28px;align-items:start}
+.grid2 aside{position:sticky;top:12px}
+@media(max-width:900px){.grid2{grid-template-columns:minmax(0,1fr)}.grid2 aside{position:static;order:-1}}
+.ttl{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:flex-end;margin:10px 0 18px}
+.ttl h2{font-size:clamp(28px,4.5vw,42px)}.ttl p{margin:6px 0 0;color:var(--mute);max-width:62ch}
+.acts{display:flex;gap:10px;flex-wrap:wrap}
+.grp{border:3px solid var(--ink);box-shadow:6px 6px 0 var(--sh);padding:18px;margin-bottom:26px;background:var(--bg)}
+.grp>h3{font-size:22px}.grp>p{margin:4px 0 16px;color:var(--mute);font-size:14px}
+.fs{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:18px 20px}
+.f{display:grid;gap:6px;align-content:start}
+.fl b{display:block;font-size:15px;line-height:1.25}.fl small{display:block;color:var(--mute);font-size:13px;line-height:1.3}
+.inp{display:flex;align-items:center;border:3px solid var(--ink);height:50px;padding:0 12px;background:var(--bg)}
+.inp:focus-within{background:var(--y);color:#0d0d0d}
+.inp input{border:0;background:transparent;width:100%;font-size:19px;font-weight:600;text-align:right;outline:none;height:100%}
+.inp input::placeholder{color:var(--mute);opacity:.7;font-weight:400}
+.inp:focus-within input::placeholder{color:#555}
+.inp em{font-style:normal;font-weight:800;margin-left:6px}
+.f output{font-size:13px;font-weight:600;min-height:18px}
+.sum{border:3px solid var(--ink);box-shadow:6px 6px 0 var(--sh);background:var(--bg)}
+.sum h3{font-size:20px;padding:14px 16px;border-bottom:3px solid var(--ink)}
+.sum dl{margin:0;padding:10px 16px;display:grid;grid-template-columns:1fr auto;gap:8px 12px;font-size:15px}
+.sum dt{color:var(--mute)}.sum dd{margin:0;font-weight:800;text-align:right}
+.due{background:var(--ink);color:var(--bg);padding:14px 16px;display:grid;gap:2px}
+.due span{font-size:13px;font-weight:600}.due b{font-family:"Archivo Black";font-size:30px;line-height:1.1}.due small{font-size:13px}
+</style>
+<main id="view" class="wrap"></main>
+
+<style>
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:24px;margin-bottom:34px}
+.card{border:3px solid var(--ink);box-shadow:6px 6px 0 var(--sh);padding:16px;display:flex;flex-direction:column;gap:8px;background:var(--bg)}
+.card header{background:none;border:0;color:inherit;display:flex;gap:10px;align-items:center}
+.mod{flex:none;background:var(--ink);color:var(--bg);font-family:"Archivo Black";font-size:15px;padding:4px 8px}
+.card h3{font-size:18px}
+.amt{font-family:"Archivo Black";font-size:34px;line-height:1.05}
+.chip{align-self:flex-start;font-size:13px;font-weight:800;padding:3px 10px;border:2px solid var(--ink)}
+.pay .chip{background:var(--r);color:#fff}.carry .chip{background:var(--b);color:#fff}.zero .chip,.none .chip{background:var(--soft)}.info .chip{background:var(--y);color:#0d0d0d}
+.lines{width:100%;border-collapse:collapse;font-size:14px;margin-top:4px}
+.lines td{padding:5px 0;border-top:1px solid color-mix(in srgb,var(--ink) 22%,transparent);vertical-align:top}
+.lines .bx{width:58px;font-weight:800;font-size:12px;padding-top:7px}.lines .n{text-align:right;font-weight:700;white-space:nowrap;padding-left:8px}
+.lines tr.t td{font-weight:800;border-top:2px solid var(--ink)}
+.foot{margin:4px 0 0;font-size:13px;color:var(--mute)}
+h2.sec{font-size:28px;margin:8px 0 16px}
+.cal{border:3px solid var(--ink);box-shadow:6px 6px 0 var(--sh);margin-bottom:34px}
+.cal label{display:grid;grid-template-columns:44px 112px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 14px;border-top:2px solid var(--ink);cursor:pointer}
+.cal label:first-child{border-top:0}
+.cal input{width:24px;height:24px;accent-color:var(--ink)}
+.cal .d{font-weight:800}.cal .a{font-weight:800;text-align:right}
+.cal .nx{background:var(--y);color:#0d0d0d}.cal .late .d{color:var(--r)}.cal .done{opacity:.5}.cal .done .t{text-decoration:line-through}
+@media(max-width:600px){.cal label{grid-template-columns:36px minmax(0,1fr) auto}.cal .d{grid-column:2;font-size:14px}.cal .t{grid-column:2/4}.cal .a{grid-row:1;grid-column:3}}
+table.tb{border-collapse:collapse;width:100%;font-size:14px;border:3px solid var(--ink)}
+.tb th,.tb td{padding:8px 10px;text-align:right;white-space:nowrap;border-bottom:1px solid color-mix(in srgb,var(--ink) 20%,transparent)}
+.tb th:first-child,.tb td:first-child{text-align:left;position:sticky;left:0;background:var(--bg)}
+.tb thead th{background:var(--ink);color:var(--bg)}.tb thead th:first-child{background:var(--ink)}
+.tb tr.k td{font-weight:800;border-top:2px solid var(--ink)}.tb td.neg{color:var(--r)}
+.tbw{box-shadow:6px 6px 0 var(--sh);margin-bottom:34px}
+.note{border-left:6px solid var(--y);padding:4px 0 4px 14px;margin:0 0 30px;color:var(--mute);font-size:14px;max-width:80ch}
+</style>
+
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px;margin:8px 0 30px}
+@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}}
+.hl{background:var(--y) radial-gradient(rgba(0,0,0,.14) 1.3px,transparent 1.7px) 0 0/9px 9px;color:#0d0d0d;border:3px solid #0d0d0d;box-shadow:8px 8px 0 var(--sh);padding:24px}
+.hl small{font-weight:800;font-size:14px}.hl h2{font-size:clamp(30px,4.6vw,48px);margin:8px 0 10px}.hl p{margin:0;font-weight:600}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:16px;margin-bottom:34px}
+.hero .tiles{grid-template-columns:repeat(2,minmax(0,1fr));margin:0}
+.tile{border:3px solid var(--ink);padding:12px 14px;display:grid;gap:2px;background:var(--bg)}
+.tile span{font-size:13px;font-weight:700;color:var(--mute)}.tile b{font-family:"Archivo Black";font-size:26px;line-height:1.1;overflow-wrap:anywhere}.tile small{font-size:13px}
+.up{color:var(--g)}.dn{color:var(--r)}
+.chart{border:3px solid var(--ink);box-shadow:6px 6px 0 var(--sh);padding:16px;margin-bottom:34px}
+.chart h3{font-size:20px;margin-bottom:4px}.leg{display:flex;gap:16px;font-size:13px;font-weight:700;margin-bottom:12px;flex-wrap:wrap}
+.leg i{display:inline-block;width:14px;height:14px;border:2px solid var(--ink);margin-right:6px;vertical-align:-2px}
+.plot{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;height:200px}
+.col{display:grid;grid-template-rows:minmax(0,1fr) auto}.col.dim{opacity:.25}
+.area{display:flex;flex-direction:column}
+.pos,.neg{display:flex;gap:2px}.pos{align-items:flex-end}.neg{align-items:flex-start;border-top:2px solid var(--ink)}
+.pos i,.neg i{flex:1;border:1.5px solid var(--ink)}.pos i[style*="height:0%"],.neg i[style*="height:0%"]{border:0}
+.col span{text-align:center;font-size:12px;font-weight:700;padding-top:4px}
+.screen{border:3px solid var(--ink);box-shadow:6px 6px 0 var(--sh);margin-bottom:34px}
+.screen div{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:12px;padding:10px 14px;border-top:2px solid var(--ink);align-items:center}
+.screen div:first-child{border-top:0}.screen small{display:block;color:var(--mute);font-size:13px}.screen b{text-align:right}
+.lt{width:18px;height:18px;border-radius:50%;border:2.5px solid var(--ink)}.lt.g{background:var(--g)}.lt.a{background:var(--a)}.lt.r{background:var(--r)}.lt.n{background:var(--soft)}
+.empty{border:3px solid var(--ink);box-shadow:8px 8px 0 var(--sh);padding:30px;text-align:center;margin:20px 0 40px}
+.empty h2{font-size:32px;margin-bottom:10px}.empty .acts{justify-content:center;margin-top:18px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:0 24px}
+.seg{display:flex;flex-wrap:wrap;gap:10px}
+.seg label{border:3px solid var(--ink);padding:10px 14px;font-weight:800;cursor:pointer;display:flex;gap:8px;align-items:center;min-height:48px}
+.seg label:has(input:checked){background:var(--y);color:#0d0d0d}
+.sel{border:3px solid var(--ink);height:50px;padding:0 10px;font-size:16px;font-weight:700;background:var(--bg);width:100%}
+.ck{display:flex;gap:10px;align-items:center;font-weight:700}.ck input{width:24px;height:24px;accent-color:var(--ink)}
+</style>
+<input type="file" id="imp" accept=".json,application/json" hidden>
+
+<script>
+{
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fE=new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR',minimumFractionDigits:2,maximumFractionDigits:2});
+const f0=new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR',maximumFractionDigits:0});
+const nf=new Intl.NumberFormat('de-DE',{maximumFractionDigits:2});
+const eur=v=>fE.format(Math.round((v||0)*100)/100||0);
+const eur0=v=>f0.format(Math.round(v||0)||0);
+const ok=v=>typeof v==='number'&&isFinite(v);
+const pct=v=>ok(v)?(v*100).toFixed(1).replace('.',',')+'%':'—';
+const num=(v,d=1)=>ok(v)?v.toFixed(d).replace('.',','):'—';
+const N=v=>{if(v==null||v==='')return 0;let s=String(v).replace(/[€\s]/g,'');if(s.includes(',')&&s.includes('.')){if(s.lastIndexOf(',')>s.lastIndexOf('.'))s=s.replace(/\./g,'').replace(',','.');else s=s.replace(/,/g,'')}else if(s.includes(','))s=s.replace(',','.');else if((s.match(/\./g)||[]).length>1)s=s.replace(/\./g,'');const n=parseFloat(s);return isFinite(n)?n:0};
+const has=v=>v!=null&&String(v).trim()!=='';
+const clone=o=>JSON.parse(JSON.stringify(o));
+const today=new Date();today.setHours(0,0,0,0);
+
+/* ---------- fields ---------- */
+const GS=[
+ {t:'Sales',d:'Ingresos. Type amounts without IVA (the base imponible on your invoices).',f:[
+  ['s21','Sales at 21% IVA','Ventas al 21% · most goods and services'],
+  ['s10','Sales at 10% IVA','Ventas al 10% · restaurants, some food, housing'],
+  ['s4','Sales at 4% IVA','Ventas al 4% · bread, books, medicines'],
+  ['sEU','Sales to EU businesses','Intracomunitarias · no IVA · needs ROI registration'],
+  ['sExp','Sales to clients outside the EU','Exportaciones / no sujetas'],
+  ['sEx','Exempt sales','Exentas · training, health, insurance…'],
+  ['sRet','…of which invoices with IRPF withheld','Base con retención · clients withhold from you','aut']]},
+ {t:'Expenses with Spanish IVA',d:'Gastos. Type the base without IVA. The IVA you can deduct is worked out for you.',f:[
+  ['p21','Expenses at 21% IVA','Software, phone, supplies, fuel…'],
+  ['p10','Expenses at 10% IVA','Meals, transport, hotels'],
+  ['p4','Expenses at 4% IVA','Books, basics'],
+  ['rent','Office or premises rent','Alquiler · you withhold 19% · Modelo 115'],
+  ['prof','Freelancers and advisers who charge IRPF','Profesionales · you withhold 15% · Modelo 111'],
+  ['capex','Equipment and other assets','Bienes de inversión · not an expense, it depreciates']]},
+ {t:'Foreign suppliers',d:'Inversión del sujeto pasivo: you add IVA and deduct it in the same return, so it nets to zero — but it must be declared.',f:[
+  ['euG','Goods bought from EU companies','Adquisiciones intracomunitarias'],
+  ['euS','Services from EU companies','e.g. Google Ireland, Meta Ireland'],
+  ['nonEU','Services from non-EU companies','e.g. software billed from the US']]},
+ {t:'Costs without IVA',d:'Gastos sin IVA.',f:[
+  ['pNo','Insurance, bank fees, local taxes','Seguros, comisiones, IAE, IBI'],
+  ['interest','Loan interest','Intereses'],
+  ['amort','Depreciation','Amortización · per the official tables']]},
+ {t:'People',d:'Copy the totals from your payslips (nóminas) and Social Security receipts.',f:[
+  ['wages','Gross salaries','Sueldos brutos'],
+  ['irpfW','IRPF withheld from salaries','Retenciones · Modelo 111'],
+  ['ssCo','Employer social security','Seguridad Social a cargo de la empresa'],
+  ['reta','Autónomo quota paid','Cuota RETA']]}
+];
+const GB=[
+ {t:'Where the money went',d:'Split the costs you already typed in Tax inputs. This drives gross margin and CAC.',f:[
+  ['cogs','Direct cost of sales','Materials, subcontractors, delivery'],
+  ['sm','Marketing and ads','All spend to win customers'],
+  ['salesTeam','Sales team cost','Salaries and commissions of sellers']]},
+ {t:'Customers',d:'For CAC, LTV, churn and concentration.',f:[
+  ['leads','New leads','Enquiries, demos, sign-ups','#'],
+  ['newC','New customers','Won this month','#'],
+  ['lostC','Customers lost','Cancelled or gone quiet','#'],
+  ['mrr','Recurring revenue','Subscriptions, retainers'],
+  ['topClient','Revenue from your biggest client','Concentration risk'],
+  ['fte','Team size','Full-time equivalents','#']]},
+ {t:'Balances at month end',d:'Leave blank to keep last month’s figure.',f:[
+  ['cash','Cash in bank','All accounts'],
+  ['ar','Unpaid client invoices','Receivables'],
+  ['inv','Stock','Inventory at cost'],
+  ['ap','Unpaid supplier bills','Payables'],
+  ['debt','Loans outstanding','Bank and shareholder loans']]},
+ {t:'Adjustments and owners',d:'Used for adjusted EBITDA, the number buyers price on.',f:[
+  ['oneOff','One-off costs to add back','Lawsuit, relocation, set-up fees'],
+  ['ownerAdj','Owner pay above market rate','Positive adds back, negative deducts'],
+  ['equityIn','Capital put in','Ampliación de capital, aportaciones'],
+  ['divs','Dividends or owner drawings','']]}
+];
+const BAL=['cash','ar','inv','ap','debt'];
+const RETA=[[670,653.59],[900,718.95],[1166.7,849.67],[1300,950.98],[1500,960.78],[1700,960.78],[1850,1143.79],[2030,1209.15],[2330,1274.51],[2760,1356.21],[3190,1437.91],[3620,1519.61],[4050,1601.31],[6000,1732.03],[Infinity,1928.10]];
+const RETA_RATE=.315;
+const BR=[[12450,.19],[20200,.24],[35200,.30],[60000,.37],[300000,.45],[Infinity,.47]];
+const scale=b=>{let t=0,lo=0;for(const[hi,r]of BR){if(b>lo)t+=(Math.min(b,hi)-lo)*r;lo=hi}return t};
+const irpf=b=>Math.max(0,scale(Math.max(b,0))-scale(5550));
+
+function defaults(y){return{name:'',ent:'sl',reg:'micro',r1:y>=2027?17:19,r2:y>=2027?20:21,rE:y>=2028?21:y>=2027?22:23,rN:15,pfM:'none',pfBase:'',pfRate:17,adj:'',bins:'',myRet:15,ex130:false,oCash:'',oAR:'',oInv:'',oAP:'',oDebt:'',oCust:'',mult:5,filed:{}}}
+const blank=y=>({year:y,set:defaults(y),m:MON.map(()=>({}))});
+const docIds=y=>['set-'+y,...MON.map((_,i)=>'m-'+y+'-'+String(i+1).padStart(2,'0'))];
+
+/* ---------- dates ---------- */
+const biz=d=>{while(d.getDay()===0||d.getDay()===6)d.setDate(d.getDate()+1);return d};
+const D=(y,m,d)=>biz(new Date(y,m,d));
+const dfmt=d=>d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+const dueQ=(y,q)=>q<3?D(y,[3,6,9][q],20):D(y+1,0,30);
+
+/* ---------- maths ---------- */
+function isTax(bi,st){if(bi<=0)return 0;const r=k=>N(st[k])/100;switch(st.reg){case'micro':return Math.min(bi,50000)*r('r1')+Math.max(0,bi-50000)*r('r2');case'erd':return bi*r('rE');case'new':return bi*r('rN');default:return bi*.25}}
+function calc(S){
+ const st=S.set,sl=st.ent!=='aut',M=S.m,y=S.year;
+ const carry=(k,o)=>{let p=N(st[o]);return M.map(d=>{if(has(d[k]))p=N(d[k]);return p})};
+ const cash=carry('cash','oCash'),ar=carry('ar','oAR'),inv=carry('inv','oInv'),ap=carry('ap','oAP'),debt=carry('debt','oDebt');
+ const myRet=N(st.myRet)/100,adj=N(st.adj),bins=N(st.bins);
+ const mo=[];let cust=N(st.oCust),fte=0;
+ for(let i=0;i<12;i++){
+  const g=k=>N(M[i][k]),o={};
+  o.active=Object.values(M[i]).some(has);
+  o.b21=g('s21');o.b10=g('s10');o.b4=g('s4');o.sEU=g('sEU');o.sExp=g('sExp');o.sEx=g('sEx');
+  o.rev=o.b21+o.b10+o.b4+o.sEU+o.sExp+o.sEx;
+  o.d21=o.b21*.21;o.d10=o.b10*.10;o.d4=o.b4*.04;
+  o.eu=g('euG')+g('euS');o.euI=o.eu*.21;o.ne=g('nonEU');o.neI=o.ne*.21;
+  o.ivaDev=o.d21+o.d10+o.d4+o.euI+o.neI;
+  o.rent=g('rent');o.prof=g('prof');
+  o.dedB=g('p21')+g('p10')+g('p4')+o.rent+o.prof+o.ne;
+  o.dedI=g('p21')*.21+g('p10')*.10+g('p4')*.04+(o.rent+o.prof+o.ne)*.21;
+  o.capex=g('capex');o.capI=o.capex*.21;
+  o.ivaDed=o.dedI+o.capI+o.euI;o.ivaNet=o.ivaDev-o.ivaDed;
+  o.purch=g('p21')+g('p10')+g('p4')+g('pNo')+o.eu+o.ne+o.rent+o.prof;
+  o.wages=g('wages');o.people=o.wages+g('ssCo')+g('reta');o.reta=g('reta');
+  o.dInv=inv[i]-(i?inv[i-1]:N(st.oInv));
+  o.costs=o.purch+o.people-o.dInv;
+  o.ebitda=o.rev-o.costs;o.amort=g('amort');o.int=g('interest');o.ebit=o.ebitda-o.amort;o.ebt=o.ebit-o.int;
+  o.irpfW=g('irpfW');o.profR=o.prof*.15;o.rentR=o.rent*.19;o.r111=o.irpfW+o.profR;o.r115=o.rentR;
+  o.retSuf=sl?0:g('sRet')*myRet;
+  o.cogs=g('cogs');o.sm=g('sm');o.st=g('salesTeam');o.leads=g('leads');o.newC=g('newC');o.lostC=g('lostC');o.mrr=g('mrr');o.top=g('topClient');
+  if(g('fte'))fte=g('fte');o.fte=fte;
+  o.oneOff=g('oneOff');o.ownAdj=g('ownerAdj');o.adj=o.ebitda+o.oneOff+o.ownAdj;o.eqIn=g('equityIn');o.divs=g('divs');
+  o.cs=cust;o.ce=Math.max(0,cust+o.newC-o.lostC);cust=o.ce;
+  o.cash=cash[i];o.ar=ar[i];o.inv=inv[i];o.ap=ap[i];o.debt=debt[i];o.nwc=o.ar+o.inv-o.ap;
+  o.dNwc=o.nwc-(i?mo[i-1].nwc:N(st.oAR)+N(st.oInv)-N(st.oAP));
+  o.dCash=o.cash-(i?mo[i-1].cash:N(st.oCash));
+  o.cashTax=0;mo.push(o);
+ }
+ let cum=0,prev=0;
+ mo.forEach((o,i)=>{cum+=o.ebt;o.ebtY=cum;let t;
+  if(sl){const bi=cum+adj*(i+1)/12;t=isTax(Math.max(0,bi-Math.min(bins,Math.max(bi,0))),st)}
+  else{const dj=Math.min(Math.max(cum,0)*.05,2000);t=irpf(cum-dj)}
+  o.taxY=t;o.tax=t-prev;prev=t;o.net=o.ebt-o.tax});
+ let comp=0,paid130=0;
+ const Q=[0,1,2,3].map(q=>{
+  const ms=mo.slice(q*3,q*3+3),s=k=>ms.reduce((a,o)=>a+o[k],0),x={q,due:dueQ(y,q)};
+  ['b4','d4','b10','d10','b21','d21','eu','euI','ne','neI','ivaDev','dedB','dedI','capex','capI','ivaDed','sEU','sExp','sEx','wages','irpfW','prof','profR','rent','rentR','r111','r115'].forEach(k=>x[k]=s(k));
+  x.res=x.ivaDev-x.ivaDed;
+  if(x.res>0){x.used=Math.min(comp,x.res);comp-=x.used;x.pay=x.res-x.used}else{x.used=0;comp+=-x.res;x.pay=0}
+  x.carry=comp;
+  const yt=mo.slice(0,q*3+3),sy=k=>yt.reduce((a,o)=>a+o[k],0);
+  x.ing=sy('rev');x.gas=sy('costs')+sy('amort')+sy('int');x.prev=x.ing-x.gas;x.dj=Math.min(Math.max(x.prev,0)*.05,2000);x.rn=x.prev-x.dj;
+  x.c130=Math.max(x.rn,0)*.2;x.b05=paid130;x.b06=sy('retSuf');x.p130=x.c130-x.b05-x.b06;x.pay130=st.ex130?0:Math.max(0,x.p130);paid130+=x.pay130;
+  return x});
+ let paid202=0;
+ const PF=[2,8,10].map((e,p)=>{let base=0,amt=0;
+  if(st.pfM==='40.2'){base=N(st.pfBase);amt=Math.max(0,base*.18)}
+  else if(st.pfM==='40.3'){const bi=mo[e].ebtY+adj*(e+1)/12;base=Math.max(0,bi-Math.min(bins,Math.max(bi,0)));amt=Math.max(0,base*N(st.pfRate)/100-paid202)}
+  paid202+=amt;return{p,e,base,amt,due:D(y,[3,9,11][p],20)}});
+ if(sl)PF.forEach(x=>mo[[3,9,11][x.p]].cashTax+=x.amt);else Q.slice(0,3).forEach(x=>mo[x.q*3+3].cashTax+=x.pay130);
+ mo.forEach(o=>{o.fcf=o.ebitda-o.cashTax-o.capex-o.dNwc});
+ const sa=k=>mo.reduce((a,o)=>a+o[k],0),A={n:mo.filter(o=>o.active).length,ebt:sa('ebt')};
+ if(sl){A.bi=A.ebt+adj;A.binsUsed=Math.min(bins,Math.max(A.bi,0));A.bic=Math.max(0,A.bi-A.binsUsed);A.cuota=isTax(A.bic,st);A.pf=paid202;A.res=A.cuota-A.pf}
+ else{A.ing=sa('rev');A.gas=sa('costs')+sa('amort')+sa('int');A.prev=A.ing-A.gas;A.dj=Math.min(Math.max(A.prev,0)*.05,2000);A.rn=A.prev-A.dj;A.cuota=irpf(A.rn);A.p130=paid130;A.ret=sa('retSuf');A.res=A.cuota-A.p130-A.ret;
+  const n=Math.max(A.n,1);A.retaPaid=sa('reta');A.rnSS=(A.prev+A.retaPaid)*.93/n;const t=RETA.findIndex(r=>A.rnSS<=r[0]);A.tramo=t+1;A.tLim=RETA[t][0];A.minQ=RETA[t][1]*RETA_RATE;A.avgQ=A.retaPaid/n;A.gap=(A.minQ-A.avgQ)*12}
+ ['ivaDev','ivaDed','r111','r115','wages','irpfW','prof','profR','rent','rentR','sEU','eu','capex'].forEach(k=>A[k]=sa(k));
+ A.ivaPay=Q.reduce((a,x)=>a+x.pay,0);A.ivaCarry=Q[3].carry;
+ return{mo,Q,PF,A,sl};
+}
+
+/* ---------- state & storage ---------- */
+let S,cur=Math.max(0,Math.min(11,today.getMonth())),view='si',db=null,col=null,dbReady=false,demoOn=false;
+const touched=new Set(),pend=new Map(),writing=new Set();let timer=null;
+const lsGet=k=>{try{return JSON.parse(localStorage.getItem('esacc:'+k))}catch(e){return null}};
+const lsSet=(k,v)=>{try{localStorage.setItem('esacc:'+k,JSON.stringify(v))}catch(e){}};
+const docOf=id=>id.startsWith('set-')?S.set:S.m[+id.slice(-2)-1];
+function loadLocal(y){const s=blank(y),ids=docIds(y),d0=lsGet(ids[0]);if(d0)s.set=Object.assign(defaults(y),d0);for(let i=0;i<12;i++){const d=lsGet(ids[i+1]);if(d)s.m[i]=d}return s}
+function status(k){const el=$('#status'),t={ok:'Saved to your Claude account',local:'Saved in this browser only — back up regularly',saving:'Saving…',sync:'Loading your books…',err:'Could not save — will retry',demo:'Sample mode — not saved'}[k]||k;el.className=k==='local'||k==='demo'?'warn':k==='err'?'err':'';el.lastElementChild.textContent=t}
+function dirty(id){if(demoOn)return;touched.add(id);const d=clone(docOf(id));lsSet(id,d);pend.set(id,d);status(db?'saving':'local');clearTimeout(timer);timer=setTimeout(flush,700)}
+async function flush(){if(!db||!dbReady){if(!db)status('local');return}
+ for(const[id,d]of[...pend]){if(writing.has(id))continue;pend.delete(id);writing.add(id);
+  try{await db.doc(col+'/'+id).set(d)}catch(e){if(!pend.has(id))pend.set(id,d);status('err')}writing.delete(id)}
+ if(pend.size){clearTimeout(timer);timer=setTimeout(flush,1500)}else status('ok')}
+async function pull(y){if(!db)return;dbReady=false;status('sync');const ids=docIds(y);let sn;
+ try{sn=await Promise.race([Promise.all(ids.map(id=>db.doc(col+'/'+id).get())),new Promise((_,r)=>setTimeout(()=>r(new Error('t')),10000))])}catch(e){status('local');return}
+ if(demoOn||S.year!==y){dbReady=true;return}
+ ids.forEach((id,i)=>{const s=sn[i];
+  if(s.exists){if(!touched.has(id)){const d=clone(s.data());if(i)S.m[i-1]=d;else S.set=Object.assign(defaults(y),d);lsSet(id,d)}}
+  else if(!(s.metadata&&s.metadata.fromCache)){const l=docOf(id);if(l&&Object.keys(l).length&&!pend.has(id))pend.set(id,clone(l))}});
+ dbReady=true;const f=document.activeElement;if(!(f&&f.matches('input')))render();else live();
+ if(pend.size)flush();else status('ok')}
+function switchYear(y){flush();S=loadLocal(y);touched.clear();lsSet('year',y);render();if(db)pull(y)}
+
+/* ---------- render ---------- */
+function render(){renderHead();renderTabs();renderMonths();renderView()}
+function renderHead(){const ys=[2025,2026,2027,2028];$('#yearSel').innerHTML=ys.map(y=>`<option ${y===S.year?'selected':''}>${y}</option>`).join('');
+ const st=S.set;$('#who').textContent=(st.name?st.name+' · ':'')+(st.ent==='aut'?'Autónomo (IRPF)':'Sociedad Limitada (IS)')+' · '+S.year;
+ $('#demo').style.display=demoOn?'block':'none'}
+function renderTabs(){document.querySelectorAll('.tab').forEach(b=>{const on=b.dataset.v===view;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});$('#mbar').style.display=view==='setup'?'none':'flex'}
+function renderMonths(C){C=C||calc(S);$('#mlabel').textContent=view==='db'?'Up to':view==='sr'?'Quarter of':'Month';
+ $('#months').innerHTML=MON.map((m,i)=>`<button data-m="${i}" class="${i===cur?'on':''}" aria-pressed="${i===cur}">${m}${C.mo[i].active?'<i class="dot" title="Has numbers"></i>':''}</button>`).join('');const mb=$('#months'),on=mb.querySelector('.on');if(on&&(on.offsetLeft<mb.scrollLeft||on.offsetLeft+on.offsetWidth>mb.scrollLeft+mb.clientWidth))mb.scrollLeft=on.offsetLeft-mb.clientWidth/2+on.offsetWidth/2}
+function renderView(){const C=calc(S),v=$('#view');
+ if(view==='si')v.innerHTML=formView('Tax inputs',`${MON[cur]} ${S.year} · everything Hacienda needs. Amounts without IVA unless stated.`,GS,C);
+ else if(view==='bi')v.innerHTML=formView('Business inputs',`${MON[cur]} ${S.year} · the extra numbers investors and consultants ask for.`,GB,C);
+ else if(view==='sr')v.innerHTML=resultsView(C);
+ else if(view==='db')v.innerHTML=dashView(C);
+ else v.innerHTML=setupView();
+ live(C)}
+function formView(t,sub,G,C){const sl=S.set.ent!=='aut',d=S.m[cur],prevC=cur?C.mo[cur-1]:null;
+ const fld=([k,l,h,fl])=>{if(fl==='aut'&&sl)return'';const cnt=fl==='#';let lab=l;if(k==='reta'&&sl)lab='Administrator’s autónomo quota';
+  let ph='0';if(BAL.includes(k)){const pv=prevC?prevC[k]:N(S.set[{cash:'oCash',ar:'oAR',inv:'oInv',ap:'oAP',debt:'oDebt'}[k]]);ph=pv?'same: '+nf.format(pv):'0'}
+  return`<label class="f"><span class="fl"><b>${lab}</b><small>${esc(cnt?'':h)}${cnt&&h?esc(h):''}</small></span><span class="inp"><input id="f-${k}" data-k="${k}" inputmode="${cnt?'numeric':'decimal'}" autocomplete="off" value="${esc(d[k]??'')}" placeholder="${esc(ph)}"><em>${cnt?'#':'€'}</em></span><output data-o="${k}"></output></label>`};
+ return`<div class="ttl"><div><h2>${t}</h2><p>${sub}</p></div><div class="acts"><button class="btn" data-act="copy">Copy last month</button><button class="btn" data-act="clear">Clear month</button></div></div>
+ <div class="grid2"><div>${G.map(g=>`<section class="grp"><h3>${g.t}</h3><p>${g.d}</p><div class="fs">${g.f.map(fld).join('')}</div></section>`).join('')}</div><aside class="sum" id="sum"></aside></div>`}
+function outText(k,C){const v=N(S.m[cur][k]);if(!v)return'';const o=C.mo[cur];
+ switch(k){case's21':return'IVA charged '+eur(v*.21);case's10':return'IVA charged '+eur(v*.10);case's4':return'IVA charged '+eur(v*.04);
+  case'p21':return'IVA to deduct '+eur(v*.21);case'p10':return'IVA to deduct '+eur(v*.10);case'p4':return'IVA to deduct '+eur(v*.04);
+  case'rent':return'IVA '+eur(v*.21)+' · withhold '+eur(v*.19)+' · pay landlord '+eur(v*1.02);
+  case'prof':return'IVA '+eur(v*.21)+' · withhold '+eur(v*.15)+' · pay them '+eur(v*1.06);
+  case'capex':return'IVA to deduct '+eur(v*.21);
+  case'euG':case'euS':case'nonEU':return'IVA in and out '+eur(v*.21)+' · net 0';
+  case'sRet':return'Withheld from you '+eur(o.retSuf);
+  case'sEU':return'Check the client’s VAT number in VIES';
+  case'newC':return o.newC&&(o.sm+o.st)?'CAC '+eur0((o.sm+o.st)/o.newC):'';
+  case'cogs':return o.rev?'Gross margin '+pct((o.rev-o.cogs)/o.rev):'';
+  case'topClient':return o.rev?pct(v/o.rev)+' of revenue':'';
+  case'mrr':return o.rev?pct(v/o.rev)+' recurring':'';}
+ return''}
+function live(C){C=C||calc(S);document.querySelectorAll('output[data-o]').forEach(o=>o.textContent=outText(o.dataset.o,C));
+ const sm=$('#sum');if(sm)sm.innerHTML=view==='si'?sumSI(C):sumBI(C);renderMonths(C)}
+function sumSI(C){const o=C.mo[cur],q=Math.floor(cur/3),Q=C.Q[q];
+ return`<h3>${MON[cur]} at a glance</h3><dl><dt>Sales, no IVA</dt><dd>${eur(o.rev)}</dd><dt>IVA you charged</dt><dd>${eur(o.ivaDev)}</dd><dt>IVA you can deduct</dt><dd>${eur(o.ivaDed)}</dd><dt>IVA balance</dt><dd>${eur(o.ivaNet)}</dd><dt>Withholdings to pay over</dt><dd>${eur(o.r111+o.r115)}</dd>${C.sl?'':`<dt>Withheld by your clients</dt><dd>${eur(o.retSuf)}</dd>`}<dt>Profit before tax</dt><dd>${eur(o.ebt)}</dd></dl>
+ <div class="due"><span>Q${q+1} so far · Modelo 303 IVA</span><b>${Q.pay?eur(Q.pay):Q.carry?'−'+eur(Q.carry):eur(0)}</b><small>${Q.pay?'to pay':Q.carry?'to offset later':'nothing due yet'} · due ${dfmt(Q.due)}</small></div>`}
+function sumBI(C){const o=C.mo[cur];
+ return`<h3>${MON[cur]} at a glance</h3><dl><dt>Revenue</dt><dd>${eur0(o.rev)}</dd><dt>Gross margin</dt><dd>${o.cogs&&o.rev?pct((o.rev-o.cogs)/o.rev):'—'}</dd><dt>EBITDA</dt><dd>${eur0(o.ebitda)}</dd><dt>Adjusted EBITDA</dt><dd>${eur0(o.adj)}</dd><dt>Customers at month end</dt><dd>${nf.format(o.ce)}</dd><dt>CAC</dt><dd>${o.newC?eur0((o.sm+o.st)/o.newC):'—'}</dd><dt>Cash</dt><dd>${eur0(o.cash)}</dd></dl>
+ <div class="due"><span>Free cash flow · ${MON[cur]}</span><b>${eur0(o.fcf)}</b><small>EBITDA − tax paid − capex − working capital</small></div>`}
+
+/* ---------- results ---------- */
+function card(code,title,amt,state,chip,lines,foot){return`<article class="card ${state}"><header><span class="mod">${code}</span><h3>${title}</h3></header><b class="amt">${amt}</b><span class="chip">${chip}</span><table class="lines">${lines.map(l=>`<tr class="${l[3]||''}"><td class="bx">${l[0]}</td><td>${l[1]}</td><td class="n">${l[2]}</td></tr>`).join('')}</table>${foot?`<p class="foot">${foot}</p>`:''}</article>`}
+function calItems(C){const y=S.year,st=S.set,sl=C.sl,A=C.A,it=[];
+ C.Q.forEach(Q=>{const q=Q.q+1;
+  it.push({id:'303-'+q,d:Q.due,t:`Modelo 303 · IVA Q${q}`,a:Q.pay,s:Q.pay?'':Q.carry?'file, offset '+eur0(Q.carry):'file even at zero'});
+  if(Q.r111)it.push({id:'111-'+q,d:Q.due,t:`Modelo 111 · withholdings Q${q}`,a:Q.r111});
+  if(Q.r115)it.push({id:'115-'+q,d:Q.due,t:`Modelo 115 · rent withholding Q${q}`,a:Q.r115});
+  if(!sl&&!st.ex130)it.push({id:'130-'+q,d:Q.due,t:`Modelo 130 · income tax advance Q${q}`,a:Q.pay130});
+  if(Q.sEU||Q.eu)it.push({id:'349-'+q,d:Q.due,t:`Modelo 349 · EU operations Q${q}`,s:'informative'})});
+ if(sl&&st.pfM!=='none')C.PF.forEach(p=>it.push({id:'202-'+(p.p+1),d:p.due,t:`Modelo 202 · corporate tax advance ${p.p+1}P`,a:p.amt}));
+ const Y=y+1;
+ it.push({id:'390',d:D(Y,0,30),t:'Modelo 390 · annual IVA summary',s:'informative'});
+ if(A.r111)it.push({id:'190',d:D(Y,0,31),t:'Modelo 190 · annual withholdings summary',s:'informative'});
+ if(A.r115)it.push({id:'180',d:D(Y,0,31),t:'Modelo 180 · annual rent withholding summary',s:'informative'});
+ it.push({id:'347',d:biz(new Date(Y,2,0)),t:'Modelo 347 · anyone over 3.005,06 € in the year',s:'informative'});
+ if(sl){it.push({id:'libros',d:D(Y,3,30),t:'Legalise accounting books at the Registro Mercantil',s:'online'});
+  it.push({id:'aprob',d:D(Y,5,30),t:'Shareholders approve the annual accounts',s:'by 30 Jun'});
+  it.push({id:'200',d:D(Y,6,25),t:'Modelo 200 · corporate income tax',a:Math.max(0,A.res),s:A.res<0?'refund '+eur0(-A.res):''});
+  it.push({id:'cuentas',d:D(Y,6,30),t:'File annual accounts at the Registro Mercantil',s:'1 month after approval'})}
+ else it.push({id:'100',d:new Date(Y,5,30),t:'Modelo 100 · personal income tax (Renta)',a:Math.max(0,A.res),s:A.res<0?'refund '+eur0(-A.res):''});
+ return it.sort((a,b)=>a.d-b.d)}
+function resultsView(C){const q=Math.floor(cur/3),Q=C.Q[q],st=S.set,sl=C.sl,A=C.A;
+ const p303=Q.pay>0?['pay','To pay']:Q.carry>0?['carry',q===3?'Refund or carry forward':'To offset next quarter']:['zero','File at zero'];
+ let h=`<div class="ttl"><div><h2>Q${q+1} ${S.year} · what to file</h2><p>Due ${dfmt(Q.due)}. Pick any month of a quarter above to see that quarter. Box numbers follow the current AEAT forms — glance at each box on screen as you file.</p></div></div><div class="cards">`;
+ h+=card('303','IVA return',eur(Q.pay||(Q.carry?-Q.carry:0)),p303[0],p303[1],[
+  ['01–03','Sales at 4% · base '+eur(Q.b4),eur(Q.d4)],['04–06','Sales at 10% · base '+eur(Q.b10),eur(Q.d10)],['07–09','Sales at 21% · base '+eur(Q.b21),eur(Q.d21)],
+  ['10–11','EU purchases · base '+eur(Q.eu),eur(Q.euI)],['12–13','Non-EU services · base '+eur(Q.ne),eur(Q.neI)],['27','Total IVA charged',eur(Q.ivaDev),'t'],
+  ['28–29','Current expenses · base '+eur(Q.dedB),eur(Q.dedI)],['30–31','Investment goods · base '+eur(Q.capex),eur(Q.capI)],['36–37','EU purchases',eur(Q.euI)],['45','Total deductible',eur(Q.ivaDed),'t'],
+  ['46','Result',eur(Q.res)],['78','Offset from earlier quarters',eur(Q.used)],['71','To pay',eur(Q.pay),'t'],
+  ['59','EU sales (no IVA)',eur(Q.sEU)],['60·120','Sales outside the EU',eur(Q.sExp)]],
+  `File even if zero. ${q===3?'In Q4 a negative balance can be refunded or carried into next year.':'A negative balance carries into the next quarter.'}`);
+ h+=card('111','Withholdings: staff and freelancers',eur(Q.r111),Q.r111?'pay':'none',Q.r111?'To pay':'Nothing to file',[
+  ['01–03','Salaries · '+eur(Q.wages),eur(Q.irpfW)],['07–09','Professionals · '+eur(Q.prof),eur(Q.profR)],['28','Total',eur(Q.r111),'t']],
+  'You pay over the IRPF you kept back. Also enter how many people (boxes 01 and 07).');
+ h+=card('115','Withholding on rent',eur(Q.r115),Q.r115?'pay':'none',Q.r115?'To pay':'Nothing to file',[['01–03','Rent · base '+eur(Q.rent),eur(Q.rentR)]],'19% of the rent. Not due if the landlord is exempt or rent to that landlord stays under 900 € a year.');
+ if(sl){const nx=C.PF.find(p=>p.due>=today)||C.PF[2];
+  h+=card('202','Corporate tax advance',st.pfM==='none'?eur(0):eur(nx.amt),st.pfM==='none'?'none':nx.amt?'pay':'zero',st.pfM==='none'?'Not required':'Next: '+dfmt(nx.due),
+   C.PF.map(p=>[p.p+1+'P',`${dfmt(p.due)} · ${['Jan–Mar','Jan–Sep','Jan–Nov'][p.p]}`,eur(p.amt)]).concat([['Σ','Total advances',eur(C.A.pf),'t']]),
+   st.pfM==='40.2'?'Method 40.2: 18% of last year’s corporate tax due (after deductions and withholdings).':st.pfM==='40.3'?`Method 40.3: ${num(N(st.pfRate),0)}% of this year’s profit to date, less earlier advances. Mandatory above 6M€ turnover.`:'Your first year, or last year’s tax due was zero, so no advance payments. Change this in Setup.')}
+ else{h+=st.ex130?card('130','Income tax advance',eur(0),'none','Not required',[],'Exempt: at least 70% of last year’s income had IRPF withheld by clients. Change in Setup.'):
+  card('130','Income tax advance',eur(Q.pay130),Q.pay130?'pay':'zero',Q.pay130?'To pay':'File at zero',[
+   ['01','Income, year to date',eur(Q.ing)],['02','Expenses incl. 5% hard-to-prove (max 2.000 €)',eur(Q.gas+Q.dj)],['03','Net income',eur(Q.rn),'t'],['04','20%',eur(Q.c130)],['05','Paid in earlier quarters',eur(Q.b05)],['06','Withheld by your clients',eur(Q.b06)],['07','To pay',eur(Math.max(0,Q.p130)),'t']],
+   'Cumulative from 1 January. File even if the result is zero.')}
+ if(Q.sEU||Q.eu)h+=card('349','EU operations list',eur(Q.sEU+Q.eu),'info','Informative · no payment',[['E·S','Sales to EU businesses',eur(Q.sEU)],['A·I','Purchases from EU businesses',eur(Q.eu)]],'List each EU client and supplier with their VAT number. Monthly if over 50.000 € a quarter.');
+ h+='</div><h2 class="sec">Year-end estimate</h2>';
+ if(A.n===0)h+='<p class="note">Type at least one month in Tax inputs to see your year-end estimate.</p>';
+ h+='<div class="cards">';
+ if(sl){const rl={micro:`micro rate ${num(N(st.r1),0)}% / ${num(N(st.r2),0)}%`,erd:`SME rate ${num(N(st.rE),0)}%`,new:`new-company rate ${num(N(st.rN),0)}%`,gen:'general rate 25%'}[st.reg];
+  h+=card('200','Corporate income tax',eur(A.res),A.res>0?'pay':A.res<0?'carry':'zero',A.res>0?'To pay '+dfmt(D(S.year+1,6,25)):A.res<0?'Refund':'Zero',[
+   ['','Profit before tax',eur(A.ebt)],['','+ Non-deductible items',eur(N(st.adj))],['','− Earlier years’ losses used',eur(A.binsUsed)],['','Taxable base',eur(A.bic),'t'],['','Tax at '+rl,eur(A.cuota)],['','− Advances paid (202)',eur(A.pf)],['','Result',eur(A.res),'t']],
+   `Based on ${A.n} of 12 months typed in. Ignores tax credits, capitalisation reserve and other adjustments.`)}
+ else{h+=card('100','Personal income tax (Renta)',eur(A.res),A.res>0?'pay':A.res<0?'carry':'zero',A.res>0?'To pay by 30 Jun':A.res<0?'Refund':'Zero',[
+   ['','Business net income',eur(A.rn)],['','Tax at general rates',eur(A.cuota)],['','− Paid via Modelo 130',eur(A.p130)],['','− Withheld by your clients',eur(A.ret)],['','Result',eur(A.res),'t']],
+   'Rough: uses typical combined state and regional rates (19–47%) and only the basic personal allowance. Regions differ by a few points; salary, rent and savings income are not included.');
+  h+=card('RETA','Autónomo quota check',A.gap>0?eur(A.gap):eur(0),A.gap>0?'pay':'zero',A.gap>0?'Likely top-up next year':'Covered',[
+   ['','Net income per month for Social Security',eur(A.rnSS)],['','Your bracket',`Tramo ${A.tramo}${isFinite(A.tLim)?' · up to '+eur0(A.tLim):' · over 6.000 €'}`],['','Minimum quota for that bracket',eur(A.minQ)+'/mo'],['','Average you pay',eur(A.avgQ)+'/mo'],['','Gap over 12 months',eur(A.gap),'t']],
+   'Social Security reviews your real income and charges or refunds the difference. Uses the 2026 brackets at 31,5%; change your base online when your income moves.')}
+ h+=card('390·190·180·347','Annual information returns',eur(A.ivaPay),'info','Totals for the year',[
+  ['390','IVA charged in the year',eur(A.ivaDev)],['390','IVA deducted in the year',eur(A.ivaDed)],['190','Salaries · IRPF withheld',eur(A.wages)+' · '+eur(A.irpfW)],['190','Professionals · IRPF withheld',eur(A.prof)+' · '+eur(A.profR)],['180','Rent · withheld',eur(A.rent)+' · '+eur(A.rentR)],['347','Anyone you bought from or sold to over 3.005,06 € incl. IVA','list']],
+  'No payment — these summarise the year. 347 excludes anyone already on 349 or with IRPF withheld.');
+ h+='</div><h2 class="sec">Filing calendar '+S.year+'</h2><div class="cal">';
+ const it=calItems(C);let nxt=false;
+ h+=it.map(x=>{const done=!!(st.filed||{})[x.id],past=x.d<today;let cls=done?'done':past?'late':'';if(!done&&!past&&!nxt){cls='nx';nxt=true}
+  return`<label class="${cls}"><input type="checkbox" data-filed="${x.id}" ${done?'checked':''} aria-label="Filed"><span class="d">${dfmt(x.d)}</span><span class="t">${x.t}${x.s?` <small>· ${x.s}</small>`:''}</span><span class="a">${x.a!=null?eur(x.a):''}</span></label>`}).join('');
+ h+=`</div><p class="note">Dates move to the next working day when they fall on a weekend; national holidays are not shifted. Paying by direct debit (domiciliación) closes five days earlier. ${sl?'':'Your Social Security quota is charged on the last working day of every month.'}</p>`;
+ h+='<h2 class="sec">Month by month</h2><div class="scroll tbw"><table class="tb"><thead><tr><th>Month</th><th>Sales</th><th>IVA charged</th><th>IVA deducted</th><th>IVA balance</th><th>Withholdings</th><th>Profit before tax</th></tr></thead><tbody>';
+ const T={rev:0,ivaDev:0,ivaDed:0,ivaNet:0,w:0,ebt:0};
+ h+=C.mo.map((o,i)=>{T.rev+=o.rev;T.ivaDev+=o.ivaDev;T.ivaDed+=o.ivaDed;T.ivaNet+=o.ivaNet;T.w+=o.r111+o.r115;T.ebt+=o.ebt;
+  return`<tr><td>${MON[i]}</td><td>${eur(o.rev)}</td><td>${eur(o.ivaDev)}</td><td>${eur(o.ivaDed)}</td><td>${eur(o.ivaNet)}</td><td>${eur(o.r111+o.r115)}</td><td class="${o.ebt<0?'neg':''}">${eur(o.ebt)}</td></tr>`}).join('');
+ h+=`<tr class="k"><td>Year</td><td>${eur(T.rev)}</td><td>${eur(T.ivaDev)}</td><td>${eur(T.ivaDed)}</td><td>${eur(T.ivaNet)}</td><td>${eur(T.w)}</td><td>${eur(T.ebt)}</td></tr></tbody></table></div>`;
+ return h}
+
+/* ---------- dashboard ---------- */
+const gr=(v,g,a)=>!ok(v)?'n':v>=g?'g':v>=a?'a':'r';
+const grl=(v,g,a)=>!ok(v)?'n':v<=g?'g':v<=a?'a':'r';
+function kpis(C,u){const ms=C.mo.slice(0,u+1),s=k=>ms.reduce((a,o)=>a+o[k],0),L=C.mo[u],K={};
+ K.n=Math.max(1,ms.filter(o=>o.active).length);
+ K.rev=s('rev');K.cogs=s('cogs');K.gp=K.rev-K.cogs;K.gm=K.cogs>0&&K.rev?K.gp/K.rev:NaN;
+ K.ebitda=s('ebitda');K.adj=s('adj');K.em=K.rev?K.ebitda/K.rev:NaN;K.am=K.rev?K.adj/K.rev:NaN;
+ K.ebt=s('ebt');K.tax=L.taxY;K.net=K.ebt-K.tax;K.nm=K.rev?K.net/K.rev:NaN;K.int=s('int');
+ K.capex=s('capex');K.fcf=s('fcf');K.conv=K.ebitda>0?K.fcf/K.ebitda:NaN;K.cashTax=s('cashTax');K.dNwc=s('dNwc');
+ K.cash=L.cash;K.debt=L.debt;K.netDebt=L.debt-L.cash;K.nwc=L.nwc;
+ const days=30.42*K.n,pur=s('purch');K.dso=K.rev?L.ar/K.rev*days:NaN;K.dio=K.cogs?L.inv/K.cogs*days:NaN;K.dpo=pur?L.ap/pur*days:NaN;K.ccc=(ok(K.dso)?K.dso:0)+(ok(K.dio)?K.dio:0)-(ok(K.dpo)?K.dpo:0);
+ K.burn=K.fcf<0?-K.fcf/K.n:0;K.runway=K.burn?K.cash/K.burn:Infinity;
+ const pv=u?C.mo[u-1]:null;K.mom=pv&&pv.rev?L.rev/pv.rev-1:NaN;
+ const act=ms.map((o,i)=>({i,r:o.rev})).filter(x=>x.r>0);
+ if(act.length>1){const a=act[0],b=act[act.length-1];K.cmgr=Math.pow(b.r/a.r,1/(b.i-a.i))-1;K.ann=Math.pow(1+K.cmgr,12)-1}else{K.cmgr=NaN;K.ann=NaN}
+ K.r40=ok(K.ann)&&ok(K.em)?K.ann+K.em:NaN;
+ K.runRate=L.rev*12;K.annAdj=K.adj/K.n*12;K.annE=K.ebitda/K.n*12;K.mult=N(S.set.mult);K.ev=K.annAdj>0?K.annAdj*K.mult:0;K.eq=K.ev-K.netDebt;
+ K.lev=K.annE>0?K.netDebt/K.annE:NaN;K.icr=K.int?K.ebitda/K.int:NaN;
+ K.newC=s('newC');K.lostC=s('lostC');K.leads=s('leads');K.ce=L.ce;const cm=s('cs');K.churn=cm?K.lostC/cm:NaN;
+ const avgC=ms.reduce((a,o)=>a+(o.cs+o.ce)/2,0);K.arpa=avgC?K.rev/avgC:NaN;K.acq=s('sm')+s('st');K.cac=K.newC&&K.acq?K.acq/K.newC:NaN;
+ const g=ok(K.gm)?K.gm:1;K.ltv=K.churn>0&&ok(K.arpa)?K.arpa*g/K.churn:NaN;K.ltvcac=ok(K.cac)&&ok(K.ltv)?K.ltv/K.cac:NaN;K.pay=ok(K.cac)&&K.arpa>0?K.cac/(K.arpa*g):NaN;K.lconv=K.leads?K.newC/K.leads:NaN;
+ K.rec=K.rev?s('mrr')/K.rev:NaN;K.top=K.rev&&s('top')?s('top')/K.rev:NaN;K.fte=L.fte;K.revFte=K.fte?K.rev/K.n*12/K.fte:NaN;
+ K.smPct=K.rev?s('sm')/K.rev:NaN;K.pplPct=K.rev?s('people')/K.rev:NaN;
+ K.ivaNet=s('ivaNet');K.wh=s('r111')+s('r115');K.taxAll=K.ivaNet+K.wh+K.cashTax;K.etr=K.ebt>0?K.tax/K.ebt:NaN;
+ K.eqIn=s('eqIn');K.divs=s('divs');K.dCash=L.cash-(N(S.set.oCash));
+ return K}
+function chart(title,series,u){const all=series.flatMap(s=>s.v),mx=Math.max(0,...all),mn=Math.min(0,...all),sp=(mx-mn)||1,ph=mx/sp*100;
+ return`<div class="chart"><h3>${title}</h3><div class="leg">${series.map(s=>`<span><i style="background:${s.c}"></i>${s.n}</span>`).join('')}</div><div class="plot">${MON.map((m,i)=>`<div class="col ${i>u?'dim':''}"><div class="area"><div class="pos" style="height:${ph}%">${series.map(s=>`<i title="${s.n} ${m}: ${eur0(s.v[i])}" style="height:${mx?Math.max(s.v[i],0)/mx*100:0}%;background:${s.c}"></i>`).join('')}</div><div class="neg" style="height:${100-ph}%">${series.map(s=>`<i title="${s.n} ${m}: ${eur0(s.v[i])}" style="height:${mn?Math.max(-s.v[i],0)/-mn*100:0}%;background:${s.c}"></i>`).join('')}</div></div><span>${m[0]}</span></div>`).join('')}</div></div>`}
+function dashView(C){
+ if(!C.mo.some(o=>o.active))return`<div class="empty"><h2>No numbers yet</h2><p>Fill in a month in Tax inputs and Business inputs, and this page builds the investor view by itself.</p><div class="acts"><button class="btn" data-v="si">Start with Tax inputs</button><button class="btn" data-act="demo">See it with sample numbers</button></div></div>`;
+ const u=cur,K=kpis(C,u),mo=C.mo.slice(0,u+1),per=`Jan–${MON[u]} ${S.year}`,d=v=>ok(v)?`<small class="${v>=0?'up':'dn'}">${v>=0?'▲':'▼'} ${pct(Math.abs(v))} vs last month</small>`:'<small>&nbsp;</small>';
+ const tile=(l,v,s)=>`<div class="tile"><span>${l}</span><b>${v}</b>${s||'<small>&nbsp;</small>'}</div>`;
+ const finding=K.em>=.15?'Profitable and':K.em>=0?'Just above break-even,':'Burning cash:';
+ let h=`<section class="hero"><div class="hl"><small>${per} · ${K.n} month${K.n>1?'s':''} of data</small><h2>${finding} ${eur0(K.rev)} revenue at ${pct(K.em)} EBITDA margin</h2><p>Free cash flow ${eur0(K.fcf)} · cash ${eur0(K.cash)} · ${ok(K.ann)?'growing '+pct(K.ann)+' a year at the current pace':'add more months to see growth'}.</p></div>
+ <div class="tiles">${tile('Revenue · '+MON[u],eur0(C.mo[u].rev),d(K.mom))}${tile('Adjusted EBITDA',eur0(K.adj),`<small>${pct(K.am)} margin</small>`)}${tile('Net profit',eur0(K.net),`<small>${pct(K.nm)} margin</small>`)}${tile('Cash runway',ok(K.runway)?num(K.runway,0)+' months':'Self-funding','<small>at the current burn</small>')}</div></section>`;
+ h+=chart('Revenue and EBITDA by month',[{n:'Revenue',c:'var(--ink)',v:C.mo.map(o=>o.rev)},{n:'EBITDA',c:'var(--r)',v:C.mo.map(o=>o.ebitda)}],u);
+ h+='<h2 class="sec">PE and consulting screen</h2><div class="screen">'+[
+  ['Gross margin',pct(K.gm),gr(K.gm,.5,.3),ok(K.gm)?'50%+ strong, under 30% thin':'Add direct cost of sales in Business inputs'],
+  ['EBITDA margin',pct(K.em),gr(K.em,.2,.1),'20%+ is what buyers pay up for'],
+  ['Revenue growth, annualised',pct(K.ann),gr(K.ann,.3,.1),'compound monthly growth × 12'],
+  ['Rule of 40',pct(K.r40),gr(K.r40,.4,.2),'growth + EBITDA margin ≥ 40%'],
+  ['Cash conversion',pct(K.conv),gr(K.conv,.7,.4),'free cash flow ÷ EBITDA, 70%+ healthy'],
+  ['LTV : CAC',ok(K.ltvcac)?num(K.ltvcac)+'×':'—',gr(K.ltvcac,3,1),'3× minimum; 6× human-assisted; 9×+ high-touch'],
+  ['CAC payback',ok(K.pay)?num(K.pay)+' months':'—',grl(K.pay,12,24),'under 12 months'],
+  ['Monthly churn',pct(K.churn),grl(K.churn,.02,.05),'under 2% a month'],
+  ['Recurring revenue',pct(K.rec),gr(K.rec,.6,.3),'60%+ earns a higher multiple'],
+  ['Biggest client',pct(K.top),grl(K.top,.15,.3),'over 30% = price discount or earn-out'],
+  ['Cash conversion cycle',num(K.ccc,0)+' days',grl(K.ccc,30,60),'days cash is tied up: DSO + DIO − DPO'],
+  ['Net debt ÷ EBITDA',ok(K.lev)?num(K.lev)+'×':'—',grl(K.lev,2.5,4),'under 2,5× comfortable; negative = net cash'],
+  ['Cash runway',ok(K.runway)?num(K.runway,0)+' months':'Self-funding',K.burn?gr(K.runway,18,9):'g','18+ months if burning cash']
+ ].map(r=>`<div><i class="lt ${r[2]}" aria-label="${{g:'good',a:'watch',r:'problem',n:'no data'}[r[2]]}"></i><span>${r[0]}<small>${r[3]}</small></span><b>${r[1]}</b></div>`).join('')+'</div>';
+ h+='<h2 class="sec">Unit economics</h2><div class="tiles">'+[
+  ['Customers now',nf.format(K.ce),`+${nf.format(K.newC)} won · −${nf.format(K.lostC)} lost`],['Revenue per customer / month',ok(K.arpa)?eur0(K.arpa):'—','ARPA'],['CAC',ok(K.cac)?eur0(K.cac):'—','marketing + sales ÷ new customers'],
+  ['Lifetime gross profit',ok(K.ltv)?eur0(K.ltv):'—',ok(K.gm)?'LTGP: ARPA × margin ÷ churn':'revenue-based until you add COGS'],['LTV : CAC',ok(K.ltvcac)?num(K.ltvcac)+'×':'—',''],['Lead to customer',pct(K.lconv),nf.format(K.leads)+' leads'],
+  ['Revenue per FTE',ok(K.revFte)?eur0(K.revFte):'—','annualised'],['Marketing % of revenue',pct(K.smPct),''],['People % of revenue',pct(K.pplPct),'']
+ ].map(t=>tile(t[0],t[1],`<small>${t[2]||'&nbsp;'}</small>`)).join('')+'</div>';
+ h+=chart('Free cash flow and cash balance',[{n:'Free cash flow',c:'var(--b)',v:C.mo.map(o=>o.fcf)},{n:'Cash in bank',c:'var(--y)',v:C.mo.map(o=>o.active?o.cash:0)}],u);
+ const cols=mo.map((_,i)=>MON[i]),row=(l,k,b,f)=>`<tr class="${b?'k':''}"><td>${l}</td>${mo.map(o=>{const v=f?f(o):o[k];return`<td class="${v<0?'neg':''}">${eur0(v)}</td>`}).join('')}<td class="${(f?mo.reduce((a,o)=>a+f(o),0):mo.reduce((a,o)=>a+o[k],0))<0?'neg':''}"><b>${eur0(f?mo.reduce((a,o)=>a+f(o),0):mo.reduce((a,o)=>a+o[k],0))}</b></td></tr>`;
+ h+=`<h2 class="sec">P&amp;L and cash flow</h2><div class="scroll tbw"><table class="tb"><thead><tr><th>${per}</th>${cols.map(c=>`<th>${c}</th>`).join('')}<th>YTD</th></tr></thead><tbody>
+ ${row('Revenue','rev',1)}${row('Direct cost of sales','cogs')}${row('Gross profit',0,1,o=>o.rev-o.cogs)}${row('Other operating costs',0,0,o=>o.costs-o.cogs)}${row('EBITDA','ebitda',1)}${row('One-offs and owner adjustments',0,0,o=>o.oneOff+o.ownAdj)}${row('Adjusted EBITDA','adj',1)}${row('Depreciation','amort')}${row('Interest','int')}${row('Profit before tax','ebt',1)}${row('Income tax (estimated)','tax')}${row('Net profit','net',1)}
+ <tr><td colspan="${cols.length+2}" style="background:var(--soft)"><b>Cash</b></td></tr>
+ ${row('EBITDA','ebitda')}${row('− Income tax paid','cashTax')}${row('− Capex','capex')}${row('− Increase in working capital','dNwc')}${row('Free cash flow','fcf',1)}${row('Actual change in bank cash','dCash')}</tbody></table></div>`;
+ h+='<h2 class="sec">Working capital and balance sheet</h2><div class="tiles">'+[
+  ['Days to get paid',ok(K.dso)?num(K.dso,0)+' days':'—','DSO'],['Days of stock',ok(K.dio)?num(K.dio,0)+' days':'—','DIO'],['Days to pay suppliers',ok(K.dpo)?num(K.dpo,0)+' days':'—','DPO'],['Working capital',eur0(K.nwc),'receivables + stock − payables'],
+  ['Cash',eur0(K.cash),''],['Loans',eur0(K.debt),''],['Net debt',eur0(K.netDebt),K.netDebt<0?'net cash position':''],['Interest cover',ok(K.icr)?num(K.icr)+'×':'—','EBITDA ÷ interest']
+ ].map(t=>tile(t[0],t[1],`<small>${t[2]||'&nbsp;'}</small>`)).join('')+'</div>';
+ h+=`<h2 class="sec">Valuation snapshot</h2><div class="tiles">${tile('Run-rate revenue',eur0(K.runRate),'<small>'+MON[u]+' × 12</small>')}${tile('Annualised adj. EBITDA',eur0(K.annAdj),'<small>YTD ÷ months × 12</small>')}${tile('Multiple',num(K.mult)+'×','<small>change in Setup</small>')}${tile('Enterprise value',eur0(K.ev),'<small>indicative</small>')}${tile('− Net debt',eur0(K.netDebt),'<small>&nbsp;</small>')}${tile('Equity value',eur0(K.eq),'<small>what the owner would get</small>')}</div>`;
+ h+=`<h2 class="sec">Tax burden</h2><div class="tiles">${tile('IVA paid over',eur0(K.ivaNet),'<small>charged − deducted, YTD</small>')}${tile('Withholdings paid over',eur0(K.wh),'<small>111 + 115</small>')}${tile('Income tax advances paid',eur0(K.cashTax),'<small>'+(C.sl?'202':'130')+'</small>')}${tile('Income tax accrued',eur0(K.tax),'<small>effective '+pct(K.etr)+'</small>')}</div>`;
+ h+='<p class="note">Indicative figures from what you typed. Annualising a few months exaggerates seasonality; buyers will recompute these on 12 trailing months with your filed accounts.</p>';
+ return h}
+
+/* ---------- setup ---------- */
+function setupView(){const st=S.set,sl=st.ent!=='aut';
+ const inp=(k,l,h,u='€')=>`<label class="f"><span class="fl"><b>${l}</b><small>${h||''}</small></span><span class="inp"><input data-s="${k}" inputmode="decimal" value="${esc(st[k]??'')}" placeholder="0"><em>${u}</em></span></label>`;
+ const sel=(k,l,h,opts)=>`<label class="f"><span class="fl"><b>${l}</b><small>${h||''}</small></span><select class="sel" data-s="${k}">${opts.map(o=>`<option value="${o[0]}" ${String(st[k])===String(o[0])?'selected':''}>${o[1]}</option>`).join('')}</select></label>`;
+ let h=`<div class="ttl"><div><h2>Setup ${S.year}</h2><p>Set this once a year. Every month and every result reads from here.</p></div><div class="acts"><button class="btn" data-v="si">Done</button></div></div>
+ <section class="grp"><h3>Your business</h3><p>Rates fill in for the year you picked; change them if your situation differs.</p><div class="fs">
+ <label class="f"><span class="fl"><b>Company or trading name</b><small>Shown in the header</small></span><span class="inp"><input data-s="name" value="${esc(st.name)}" placeholder="Your company SL" style="text-align:left"></span></label>
+ <div class="f"><span class="fl"><b>Legal form</b><small>Decides which tax returns apply</small></span><div class="seg"><label><input type="radio" name="ent" data-s="ent" value="sl" ${sl?'checked':''}>Sociedad Limitada</label><label><input type="radio" name="ent" data-s="ent" value="aut" ${sl?'':'checked'}>Autónomo</label></div></div>
+ </div></section>`;
+ if(sl)h+=`<section class="grp"><h3>Corporate income tax</h3><p>Impuesto sobre Sociedades. Size is measured on last year’s net turnover.</p><div class="fs">
+  ${sel('reg','Tax band','',[['micro','Micro: turnover under 1M €'],['erd','Small: turnover 1–10M €'],['new','New company: first two profitable years'],['gen','General 25%']])}
+  ${st.reg==='micro'?inp('r1','Rate on first 50.000 € of profit','','%')+inp('r2','Rate on the rest','','%'):st.reg==='erd'?inp('rE','Small-company rate','','%'):st.reg==='new'?inp('rN','New-company rate','','%'):''}
+  ${sel('pfM','Advance payments (Modelo 202)','April, October, December',[['none','None: first year or no tax last year'],['40.2','18% of last year’s tax (40.2)'],['40.3','% of this year’s profit (40.3)']])}
+  ${st.pfM==='40.2'?inp('pfBase','Last year’s tax due','Cuota líquida after deductions and withholdings'):''}${st.pfM==='40.3'?inp('pfRate','Advance payment rate','17% for most; check your band','%'):''}
+  ${inp('adj','Non-deductible items this year','Fines, gifts, IS itself is already excluded')}${inp('bins','Losses from earlier years','Bases imponibles negativas to offset')}
+ </div></section>`;
+ else h+=`<section class="grp"><h3>Personal income tax</h3><p>IRPF, estimación directa simplificada.</p><div class="fs">
+  ${sel('myRet','IRPF your clients withhold','Professionals only',[[15,'15% standard'],[7,'7% first three years']])}
+  <label class="f ck"><input type="checkbox" data-s="ex130" ${st.ex130?'checked':''}><span>Skip Modelo 130 — 70%+ of last year’s income already had IRPF withheld</span></label>
+ </div></section>`;
+ h+=`<section class="grp"><h3>Opening balances on 1 January</h3><p>Starting points for cash flow, working capital and customers.</p><div class="fs">
+  ${inp('oCash','Cash in bank')}${inp('oAR','Unpaid client invoices')}${inp('oInv','Stock')}${inp('oAP','Unpaid supplier bills')}${inp('oDebt','Loans outstanding')}${inp('oCust','Customers','','#')}
+ </div></section>
+ <section class="grp"><h3>Valuation</h3><p>EV/EBITDA multiple for the indicative value on the dashboard. Small Spanish private companies often trade at 3–6×; recurring, growing ones higher.</p><div class="fs">${inp('mult','EV / EBITDA multiple','','×')}</div></section>
+ <section class="grp"><h3>Back up and move your data</h3><p>Your books save in this browser on this device only. Download a backup after each month — clearing browser data wipes them — and send your gestor or buyer the CSV.</p><div class="acts">
+  <button class="btn" data-act="export">Download backup</button><button class="btn" data-act="import">Restore from backup</button><button class="btn" data-act="csv">Download CSV of the year</button><button class="btn" data-act="demo">Try with sample numbers</button></div><p class="foot" id="msg"></p></section>`;
+ return h}
+
+/* ---------- actions ---------- */
+const flds=G=>G.flatMap(g=>g.f.map(f=>f[0]));
+async function save(name,data){if(!window.claude){try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:name.endsWith('.csv')?'text/csv':'application/json'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);return'Downloaded '+name}catch(e){}}try{const dl=window.claude?await claude.use('downloads'):null;if(dl){await dl.save({filename:name,data});return'Saved '+name}}catch(e){if(e&&/cancel|declin|denied/i.test(String(e.message||e)))return'Download cancelled'}
+ try{await navigator.clipboard.writeText(data);return'Downloads are off here — copied to your clipboard instead. Paste it into a file.'}catch(e){return'Could not download or copy.'}}
+function csv(C){const r=[['Line',...MON,'Year']],add=(l,k)=>r.push([l,...C.mo.map(o=>o[k].toFixed(2)),C.mo.reduce((a,o)=>a+o[k],0).toFixed(2)]);
+ [['Revenue','rev'],['IVA charged','ivaDev'],['IVA deductible','ivaDed'],['IVA balance','ivaNet'],['Withholdings 111','r111'],['Withholding 115','r115'],['Operating costs','costs'],['EBITDA','ebitda'],['Adjusted EBITDA','adj'],['Depreciation','amort'],['Interest','int'],['Profit before tax','ebt'],['Income tax (est.)','tax'],['Net profit','net'],['Capex','capex'],['Change in working capital','dNwc'],['Free cash flow','fcf'],['Cash','cash'],['Debt','debt']].forEach(x=>add(...x));
+ return r.map(x=>x.map(v=>/[",;]/.test(v)?`"${String(v).replace(/"/g,'""')}"`:v).join(',')).join('\n')}
+function demo(y){const s=blank(y);Object.assign(s.set,{name:'Sample Studio SL',oCash:'22000',oAR:'12000',oAP:'4000',oDebt:'24000',oCust:'38',pfM:'40.2',pfBase:'3200',mult:'5'});
+ const R=[18200,19400,21100,22600,23900,26400];
+ R.forEach((r,i)=>{s.m[i]={s21:String(r),sEU:String(2400+i*300),p21:String(Math.round(r*.16)),rent:'1200',prof:'1500',euS:'650',nonEU:'180',pNo:'260',interest:String(140-i*8),amort:'320',capex:i===2?'2800':'',wages:String(6200+(i>2?1300:0)),irpfW:String(950+(i>2?190:0)),ssCo:String(1980+(i>2?410:0)),
+  cogs:String(Math.round(r*.3)),sm:String(1800+i*150),salesTeam:'1400',leads:String(58+i*6),newC:String(5+(i>3?2:i%2)),lostC:i%3===0?'2':'1',mrr:String(Math.round(r*.62)),topClient:String(3600+i*120),fte:i>2?'5':'4',
+  cash:String(22000+(i+1)*1900),ar:String(13000+i*700),ap:String(4200+i*150),debt:String(24000-(i+1)*1000),oneOff:i===1?'1500':''}});return s}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-m],[data-v],[data-act]');if(!t)return;
+ if(t.dataset.m!=null){cur=+t.dataset.m;renderMonths();renderView();return}
+ if(t.dataset.v){view=t.dataset.v;renderTabs();renderMonths();renderView();window.scrollTo({top:Math.min(window.scrollY,$('nav.tabs').offsetTop)});return}
+ const a=t.dataset.act,G=view==='bi'?GB:GS;
+ if(a==='copy'){if(!cur)return;const p=S.m[cur-1];flds(G).filter(k=>!BAL.includes(k)).forEach(k=>{if(has(p[k]))S.m[cur][k]=p[k]});dirty(docIds(S.year)[cur+1]);renderView()}
+ else if(a==='clear'){if(t.dataset.arm!=='1'){t.dataset.arm='1';const o=t.textContent;t.textContent='Tap again to clear';setTimeout(()=>{t.dataset.arm='';t.textContent=o},3000);return}flds(G).forEach(k=>delete S.m[cur][k]);dirty(docIds(S.year)[cur+1]);renderView()}
+ else if(a==='demo'){demoOn=true;S=demo(S.year);cur=5;view='db';status('demo');render();window.scrollTo({top:0})}
+ else if(a==='exitDemo'){demoOn=false;S=loadLocal(S.year);cur=S.year>today.getFullYear()?0:Math.min(11,today.getMonth());status(db?'ok':'local');render();if(db)pull(S.year)}
+ else if(a==='export')save(`books-${S.year}.json`,JSON.stringify({app:'contabilidad-diy',v:1,year:S.year,set:S.set,m:S.m},null,1)).then(m=>{const el=$('#msg');if(el)el.textContent=m;else status(m)});
+ else if(a==='csv')save(`books-${S.year}.csv`,csv(calc(S))).then(m=>{const el=$('#msg');if(el)el.textContent=m});
+ else if(a==='import')$('#imp').click()});
+$('#imp').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());if(j.app!=='contabilidad-diy'||!Array.isArray(j.m)||j.m.length!==12)throw 0;
+ demoOn=false;if(j.year!==S.year){S=loadLocal(j.year);lsSet('year',j.year)}S.set=Object.assign(defaults(j.year),j.set);S.m=j.m.map(x=>x&&typeof x==='object'?x:{});docIds(S.year).forEach(dirty);render();const el=$('#msg');if(el)el.textContent='Restored '+j.year+'.'}
+ catch(err){const el=$('#msg');if(el)el.textContent='That file is not a backup from this calculator.'}e.target.value=''});
+document.addEventListener('input',e=>{const t=e.target;
+ if(t.dataset.k){S.m[cur][t.dataset.k]=t.value;dirty(docIds(S.year)[cur+1]);live();return}
+ if(t.dataset.s&&t.type!=='radio'&&t.type!=='checkbox'&&t.tagName!=='SELECT'){S.set[t.dataset.s]=t.value;dirty(docIds(S.year)[0]);if(t.dataset.s==='name')renderHead()}});
+document.addEventListener('change',e=>{const t=e.target;
+ if(t.id==='yearSel'){demoOn=false;switchYear(+t.value);return}
+ if(t.dataset.filed){S.set.filed=Object.assign({},S.set.filed,{[t.dataset.filed]:t.checked});dirty(docIds(S.year)[0]);renderView();return}
+ if(t.dataset.s&&(t.type==='radio'||t.type==='checkbox'||t.tagName==='SELECT')){S.set[t.dataset.s]=t.type==='checkbox'?t.checked:t.value;dirty(docIds(S.year)[0]);renderHead();renderView()}});
+
+/* ---------- start ---------- */
+const y0=lsGet('year')||(today.getMonth()===11?today.getFullYear()+1:today.getFullYear());
+S=loadLocal(y0);if(S.year>today.getFullYear())cur=0;
+render();status('local');
+if(window.claude&&claude.use){(async()=>{try{const[d,u]=await Promise.all([claude.use('db'),claude.use('user')]);if(!d||!u){status('local');return}const id=await u.id();db=d;col='data/users/'+id;await pull(S.year)}catch(e){status('local')}})()}
+}
+</script>
+</body>
+</html>
